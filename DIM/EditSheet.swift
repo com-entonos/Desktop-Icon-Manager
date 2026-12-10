@@ -26,6 +26,7 @@ class EditSheet: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
+        precondition(myContainerViewDelegate != nil, "EditSheet presented without a delegate — check the toEditSheet segue wiring")
         startingName = myContainerViewDelegate!.currentName                       // save starting currentName in case we need it, just make what user expects to happen
         removeButton.isEnabled = myContainerViewDelegate!.arrangements.count > 1  // we always need at least one arrangment
         
@@ -159,7 +160,10 @@ class EditSheet: NSViewController {
     
     // helper function to set the selection to the arrangement w/ specified name
     func setRowSelection(name: String) {
-        editTableView.selectRowIndexes(IndexSet(integer: myContainerViewDelegate!.orderedArrangements.firstIndex(of: name)!), byExtendingSelection: false)
+        guard let row = myContainerViewDelegate?.orderedArrangements.firstIndex(of: name) else {
+            preconditionFailure("setRowSelection: arrangement \"\(name)\" is not in orderedArrangements — data structures out of sync")
+        }
+        editTableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
     }
 }
 
