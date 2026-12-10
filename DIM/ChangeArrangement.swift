@@ -28,7 +28,7 @@ class ChangeArrangement: NSViewController {
     
     // user press Add/Change so pass back the new name, old name and if Change or Add (if pressed Cancel it simply destroys the view and returns)
     @IBAction func okPressed(_ sender: NSButton) {
-        let editVC = presentingViewController as! EditSheet
+        guard let editVC = presentingViewController as? EditSheet else {preconditionFailure("ChangeArrangement was not presented from an EditSheet — check storyboard")}
         editVC.addArrangment(newArrangement.stringValue, oldName: newName, what: okButton.title)
         self.dismiss(self)
     }

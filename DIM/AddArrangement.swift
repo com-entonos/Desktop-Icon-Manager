@@ -112,7 +112,7 @@ class AddArrangement: NSViewController {
     
     // user press Add/Change so pass back the new name, old name and if Change or Add (if pressed Cancel it simply destroys the view and returns)
     @IBAction func okPressed(_ sender: NSButton) {
-        let editVC = presentingViewController as! EditSheet
+        guard let editVC = presentingViewController as? EditSheet else {preconditionFailure("AddArrangement was not presented from an EditSheet — check storyboard")}
         let idx = whichWindow.indexOfSelectedItem
         //print("idx: \(idx)")
         dim?.targetWindow = idx  // bug fix for 4.0.1
