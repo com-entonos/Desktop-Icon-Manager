@@ -29,7 +29,7 @@ class DIM {  // this class deals directly
     
     init() {
         Bundle.main.loadAppleScriptObjectiveCScripts()
-        let DIMBridgeClass: AnyClass = NSClassFromString("ApplescriptBridge")!
+        guard let DIMBridgeClass = NSClassFromString("ApplescriptBridge") else { return }
         self._DIM = DIMBridgeClass.alloc() as? DIMBridge
     }
 
