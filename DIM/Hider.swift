@@ -126,8 +126,10 @@ class Hider {  // class that covers Desktop w/ pictures of Desktop- invoked by n
             let good = n == NSScreen.screens.count || n == backupDesktops.count || n == backupDesktops.filter({return $0.beingUsed}).count
             //print("numOnScreen=\(numOnScreen), screenRect.count=\(screenRect.count), backup.count=\(backupDesktops.filter({return $0.beingUsed}).count), screens.count=\(NSScreen.screens.count), good=\(good), nTry=\(nTry)")
             if (numOnScreen == screenRect.count && good) || nTry > 20 { return desktopWindows }
-            usleep(150_000)
             nTry += 1   // FIX ME?
+            if Thread.isMainThread {
+                RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.15))
+            } else { usleep(150_000) }
         } while true
     }
     
@@ -135,6 +137,7 @@ class Hider {  // class that covers Desktop w/ pictures of Desktop- invoked by n
         
         //print("number of backupDesktops:\(backupDesktops.count), \(backupDesktops.filter({return $0.beingUsed}).count), \(NSScreen.screens.count)")
         createBackups() //;print("number of backupDesktops:\(backupDesktops.count), \(backupDesktops.filter({return $0.beingUsed}).count), \(NSScreen.screens.count)")
+        guard !NSScreen.screens.isEmpty else { DIMLog.error("no screens yet; desktops not created"); return }
         
         let screens = NSScreen.screens; let h0 = NSHeight(screens[0].frame) // height of Screen that has menu bar
         myDesktops.forEach({ _, win in win.beingUsed = false; win.level = .hiddenLayer; win.orderOut(nil) })  // assume window is not going to be used
@@ -161,7 +164,13 @@ class Hider {  // class that covers Desktop w/ pictures of Desktop- invoked by n
     }
     func createBackups() {
         backupDesktops.forEach({ win in win.beingUsed = false; win.orderOut(nil); win.level = .hiddenLayer })
-        while NSScreen.screens.count < 1 { usleep(150_000) }
+        //while NSScreen.screens.count < 1 { usleep(150_000) }
+        var waited = 0
+        while NSScreen.screens.count < 1 && waited < 20 {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.15))
+            waited += 1
+        }
+        guard !NSScreen.screens.isEmpty else {DIMLog.error("no screens found; backups skipped"); return }
         let screens = NSScreen.screens
         for (idx, screen) in screens.enumerated() {
             if idx >= backupDesktops.count {
@@ -186,13 +195,15 @@ class Hider {  // class that covers Desktop w/ pictures of Desktop- invoked by n
             if !self.didChangeScreenParameters {
                 self.didChangeScreenParameters = true
                 Timer.scheduledTimer(withTimeInterval: 15.0, repeats: false, block: { _ in self.didChangeScreenParameters = false})
-                usleep(500_000); self.createDesktops()} })    //;print("didChangeScreenParameters done")})
+                //usleep(500_000); self.createDesktops()} })    //;print("didChangeScreenParameters done")})
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.createDesktops() } }})
         NCdefault.addObserver(forName: .doHide, object: nil, queue: .main, using: {_ in self.doHide() })
         let WSsharedNC = NSWorkspace.shared.notificationCenter
         WSsharedNC.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main, using: {_ in //print("didWake")
             self.updateDesktops(true)}) //; print("didWake done") })
         WSsharedNC.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: { _ in
-            usleep(150_000);  self.updateDesktops(true)})   //;print("activeSpaceDidChange done")}) //ugh! FIXME apple
+            //usleep(150_000);  self.updateDesktops(true)})   //;print("activeSpaceDidChange done")}) //ugh! FIXME apple
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {self.updateDesktops(true)} })
         
         // this should capture in/out of Dark Mode
         if #available(OSX 10.14, *) {
