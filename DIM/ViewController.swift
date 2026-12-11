@@ -783,17 +783,15 @@ class ViewController: NSViewController {
     // give EditSheet access to the global data (could use notifications, but...)
     override func prepare(for segue: NSStoryboardSegue, sender: Any?) {
         if segue.identifier == "toEditSheet" {
-            if let dvc = segue.destinationController as? EditSheet {
-                dvc.myContainerViewDelegate = self
-            }
+            guard let dvc = segue.destinationController as? EditSheet else {preconditionFailure("Segue toEditSheet did not instantiate an EditSheet — check storyboard ID")}
+            precondition(self.dim != nil, "EditSheet opened before DIM bridge was initialized")
+            dvc.myContainerViewDelegate = self
         } else if segue.identifier == "toPlistOption" {
-            if let dvc = segue.destinationController as? PlistOption {
-                dvc.myContainerViewDelegate = self
-            }
+            guard let dvc = segue.destinationController as? PlistOption else {preconditionFailure("Segue toPlistOption did not instantiate a PlistOption — check storyboard ID")}
+            dvc.myContainerViewDelegate = self
         } else if segue.identifier == "toUpdate" {
-            if let dvc = segue.destinationController as? UpdateSheet {
-                dvc.myContainerViewDelegate = self
-            }
+            guard let dvc = segue.destinationController as? UpdateSheet else {preconditionFailure("Segue toUpdate did not instantiate an UpdateSheet — check storyboard ID")}
+            dvc.myContainerViewDelegate = self
         }
     }
     
