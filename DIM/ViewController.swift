@@ -462,7 +462,7 @@ class ViewController: NSViewController {
         if defaults.string(forKey: "donate") != nil {donateLabel.textColor = NSColor.labelColor}
         
         guard let name = defaults.string(forKey: "currentName")  else { return false }  // is there a plist?
-        guard (defaults.array(forKey: "orderedArrangements") != nil) else { return false }
+        guard (defaults.array(forKey: "orderedArrangements") != nil) else { quarantineCorruptPrefs(); return false }
         currentName = name
         if defaults.object(forKey: "actionAfterStart") != nil {
             let item = defaults.integer(forKey: "actionAfterStart")
@@ -481,8 +481,11 @@ class ViewController: NSViewController {
         // first, let's construct a new array using the data we (supposedly) have in arrangements dictionary
         var valid = [String]()  // valid will be a copy of arrangements but must be 'valid' (i.e. dictionary can be cast to NSArray with 5 or more elements)
         for (arr, data) in arrangements {
-            if let dictEntry = data as? NSArray {
-                if dictEntry.count > 4 {valid.append(arr)} else { arrangements[arr] = nil}
+            if ViewController.isValidArrangement(data) {
+                valid.append(arr)
+            } else {
+                DIMLog.error("discarding malformed arrangement for name..."); DIMLog.errorPrivate(" for \"\(arr)\"")
+                arrangements[arr] = nil
             }
         }
         var corrected = [String]() // now try to preserve the order, valid has all 'valid' arrangements
@@ -503,9 +506,53 @@ class ViewController: NSViewController {
             return true  // and tell them to use this data
         }
         // ah, we have unrecoverable errors
+        quarantineCorruptPrefs()
         arrangements.removeAll()
         orderedArrangements.removeAll()
         return false // we don't have sets recoverable, punt and redo
+    }
+    
+    // The shape of an arrangement, as produced by DIM.applescript's memorize():
+    static func isValidArrangement(_ data: Any) -> Bool {
+        guard let set = data as? [Any], set.count >= 5 else { return false }
+        guard let names = set[0] as? [String] else { return false }                       // iconNames
+        guard let positions = set[1] as? [Any] else { return false }         // iconPositions
+        let positionsOK = positions.allSatisfy { pos in
+            guard let pair = pos as? [Any], pair.count == 2 else { return false }
+            return pair[0] is NSNumber && pair[1] is NSNumber
+        }
+        guard positionsOK else { return false }
+        guard let screen = set[2] as? [Any], screen.count == 4 else { return false }  // screenSize (bounds)
+        guard set[3] is NSNumber, set[4] is NSNumber else { return false }   // iconSize, textSize
+        if positions.count != names.count { DIMLog.error("arrangement has \(positions.count) positions for \(names.count) names") }
+        return true
+    }
+
+
+
+    // Called only when stored prefs are unrecoverable.
+    func quarantineCorruptPrefs() {
+        let prefKeys = ["currentName", "restoreAtStart", "actionAfterStart", "quitAfterStart",
+                        "orderedArrangements", "arrangements", "automaticSave", "timerSeconds",
+                        "quitCount", "waitRestore", "startHidden", "doHelper", "donate", "dataVerString"]
+        let defaults = UserDefaults.standard
+        prefKeys.forEach { defaults.removeObject(forKey: $0) }
+        defaults.synchronize()
+        let fm = FileManager.default
+        let stamp = Int(Date().timeIntervalSince1970)
+        for base in [NSHomeDirectory(), fm.homeDirectoryForCurrentUser.path] {
+            let src = (base as NSString).appendingPathComponent("Library/Preferences/\(bDIM.bID).plist")
+            guard fm.fileExists(atPath: src) else { continue }
+            let dst = src + ".corrupt-\(stamp)"
+            do {
+                try fm.moveItem(atPath: src, toPath: dst)
+                DIMLog.info("moved corrupt prefs to \(dst)")
+                return
+            } catch {
+                DIMLog.error("could not quarantine \(src): \(error)")
+            }
+        }
+        DIMLog.error("prefs unrecoverable, but no plist file found to quarantine")
     }
     
     // save user's preferences
@@ -976,7 +1023,9 @@ class ViewController: NSViewController {
                 do {
                     let newData = try NSDictionary(contentsOf: importURL, error: ())   // try to coerce to NSDictionary
                     if let _ = newData["currentName"] as? String,
-                        (newData["arrangements"] as? [String: Any])?.count ?? -1 == (newData["orderedArrangements"] as? [String])?.count ?? -2 { // is valid dictionary for DIM?
+                       let imported = newData["arrangements"] as? [String: Any],
+                       imported.count == (newData["orderedArrangements"] as? [String])?.count,
+                       imported.values.allSatisfy({ ViewController.isValidArrangement($0) })  { // is valid dictionary for DIM?
                         segueID = "toPlistOption"
                         self.newData = newData
                     }
@@ -1066,35 +1115,28 @@ class ViewController: NSViewController {
      */
     func mergeArrangements(addArrangement: Any, baseArrangement: Any) -> Any {
         // add any addArrangement icons missing in baseArrangement to baseArrangement
-        if let oldData = addArrangement as? [Any], let newData = baseArrangement as? [Any] {
-            let oldNames = oldData[0] as! [String]
-            let oldPos = oldData[1] as! [[Int]]
+        precondition(ViewController.isValidArrangement(addArrangement), "mergeArrangements: addArrangement is malformed")
+        precondition(ViewController.isValidArrangement(baseArrangement), "mergeArrangements: baseArrangement is malformed")
+        let oldData = addArrangement as! [Any]
+        let newData = baseArrangement as! [Any]
+        let oldNames = oldData[0] as! [String]
+        let oldPos = oldData[1] as! [[Int]]
+        var newNames = newData[0] as! [String]
+        var newPos = newData[1] as! [[Int]]
             
-            //let newData = baseArrangement as! [Any]
-            var newNames = newData[0] as! [String]
-            var newPos = newData[1] as! [[Int]]
-            
-            // add any old items to current ones
-            for (index,name) in oldNames.enumerated() {
-                if !newNames.contains(name) {
-                    newNames.append(name)
-                    newPos.append(oldPos[index])
-                }
+        // add any old items to current ones
+        for (index,name) in oldNames.enumerated() {
+            if !newNames.contains(name) {
+                newNames.append(name)
+                newPos.append(oldPos[index])
             }
-            let mergedArrangement = NSMutableArray.init() // now construct NSMutableArray to hold new iconSet
-            mergedArrangement.add(NSMutableArray(array: newNames))  //first names
-            mergedArrangement.add(NSMutableArray(array: newPos))    //then positions
-            for i in 2..<newData.count { mergedArrangement.add(newData[i])} // and all the other stuff (screenSize, iconSize...)
-            let final : Any = mergedArrangement                     // and wrap it up as an Any
-           /* if #available(macOS 11.0, *) {
-                print("addArrangement: \(addArrangement)")
-                print("baseArrangement: \(baseArrangement)")
-                print("final: \(final)")
-            } */
-            return final // return final merged
-        } else {
-            return baseArrangement  // some problem, just return base (i.e. no merge)
         }
+        let mergedArrangement = NSMutableArray.init() // now construct NSMutableArray to hold new iconSet
+        mergedArrangement.add(NSMutableArray(array: newNames))  //first names
+        mergedArrangement.add(NSMutableArray(array: newPos))    //then positions
+        for i in 2..<newData.count { mergedArrangement.add(newData[i])} // and all the other stuff (screenSize, iconSize...)
+        let final : Any = mergedArrangement                     // and wrap it up as an Any
+        return final // return final merged
     }
     
     func migrateToAppGroupIfNeeded() {
