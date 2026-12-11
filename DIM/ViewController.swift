@@ -568,7 +568,12 @@ class ViewController: NSViewController {
         defaults.synchronize()
         NotificationCenter.default.post(name: .newArrangement, object: orderedArrangements)//; if #available(macOS 11.0, *) { Logger.diag.log("SavePrefs post NotificationCenter .newArrangement >\(self.orderedArrangements,privacy: .private(mask: .hash))<") }
     }
-    
+    // menu item that carries its own intent
+    private func actionItem(_ title: String, _ action: HelperAction?, selector: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
+        item.representedObject = action
+        return item
+    }
     // construct the Arrangement popdown menu
     func loadMenu() {
         actionMenu.selectItem(at: actionAfterStart.rawValue)
@@ -605,7 +610,7 @@ class ViewController: NSViewController {
                 let runningApp = !NSRunningApplication.runningApplications(withBundleIdentifier: bDIM.hHI).isEmpty
                 let serv = SMAppService.loginItem(identifier: bDIM.hHI)
                 let runningHelper = serv.status == .enabled
-                Logger.diag.info("runningHelper: \(runningHelper, privacy: .public) runningApp: \(runningApp, privacy: .public) userDenied: \(userDenied, privacy: .public)")
+                DIMLog.info("runningHelper: \(runningHelper) runningApp: \(runningApp) userDenied: \(userDenied)")
                 
                 if userDenied || (runningHelper && runningApp) {
                     let menuTitle = "Hide Icons is " + (userDenied ? "denied!" : "running")
@@ -614,17 +619,15 @@ class ViewController: NSViewController {
                     if userDenied {
                         submenu.addItem(NSMenuItem(title: "Perhaps allow DIM in App Background Activity...", action: #selector(doHelperUD), keyEquivalent: ""))
                     } else {
-                        submenu.addItem(NSMenuItem(title: "Quit, for now", action: #selector(doHider), keyEquivalent: ""))
-                        submenu.addItem(NSMenuItem(title: "Stop Hide Icons", action: #selector(doHider), keyEquivalent: ""))
+                        submenu.addItem(actionItem("Quit, for now", .quitForNow, selector: #selector(doHider)))
+                        submenu.addItem(actionItem("Stop Hide Icons", .stop, selector: #selector(doHider)))
                     }
                     submenuItem.submenu = submenu
                     arrangementButton.menu?.addItem(submenuItem)
                 } else if !runningApp {
-                    arrangementButton.menu?.addItem(
-                        NSMenuItem(title: "Start Hide Icons", action: #selector(doHider), keyEquivalent: "") )
+                    arrangementButton.menu?.addItem(actionItem("Start Hide Icons", .start, selector: #selector(doHider)))
                 } else {
-                    arrangementButton.menu?.addItem(
-                        NSMenuItem(title: "Quit Hide Icons", action: #selector(doHider), keyEquivalent: "") )
+                    arrangementButton.menu?.addItem(actionItem("Quit Hide Icons", .quitForNow, selector: #selector(doHider)))
                 }
                 
                 arrangementButton.menu?.addItem(NSMenuItem.separator())
@@ -636,13 +639,13 @@ class ViewController: NSViewController {
                     if userDenied {
                         submenu.addItem(NSMenuItem(title: "Perhaps allow DIM in App Background Activity...", action: #selector(doHelperUD), keyEquivalent: ""))
                     } else {
-                        submenu.addItem(NSMenuItem(title: "Stop DIM helper", action: #selector(doHelper), keyEquivalent: ""))
-                        submenu.addItem(NSMenuItem(title: "Edit actions...", action: #selector(doHelper), keyEquivalent: ""))
+                        submenu.addItem(actionItem("Stop DIM helper", .stop, selector: #selector(doHelper)))
+                        submenu.addItem(actionItem("Edit actions...", .editActions, selector: #selector(doHelper)))
                     }
                     submenuItem.submenu = submenu
                     arrangementButton.menu?.addItem(submenuItem)
                 } else if !(servh.status == .enabled) {
-                    arrangementButton.menu?.addItem(NSMenuItem(title: "Start DIM helper", action: #selector(doHelper), keyEquivalent: ""))
+                    arrangementButton.menu?.addItem(actionItem("Start DIM helper", .start, selector: #selector(doHelper)))
                 }
             } else {
                 arrangementButton.menu?.addItem(
@@ -695,10 +698,11 @@ class ViewController: NSViewController {
     }
     @available(macOS 13.0, *)
     @objc func doHelper(_ sender: NSMenuItem) {
-        if sender.title.contains("Edit") {
+        guard let action = sender.representedObject as? HelperAction else { preconditionFailure("DIM helper menu item missing HelperAction — check loadMenu()") }
+        if action == .editActions {
             doEventEdit()
         } else {
-            let start = sender.title.contains("Start")
+            let start = action == .start
             if toggleHelper(to: start) && UserDefaults(suiteName: bDIM.gUD)!.object(forKey: "helperData") == nil { doEventEdit() }
         }
     }
@@ -736,14 +740,15 @@ class ViewController: NSViewController {
     // toggle hiding/unhiding Desktop icons
     @objc func doHider(_ sender: NSMenuItem) {
         if #available(macOS 13.0, *) {
-            if sender.title.contains("Quit") {
-                Logger.diag.info("post to terminate \(bDIM.hHI, privacy: .public)...")
+            guard let action = sender.representedObject as? HelperAction else { preconditionFailure("Hide Icons menu item missing HelperAction — check loadMenu()") }
+            if action == .quitForNow {   // covers both "Quit, for now" and "Quit Hide Icons", as before
+                DIMLog.info("post to terminate \(bDIM.hHI)...")
                 DistributedNotificationCenter.default().postNotificationName(NSNotification.Name("pleaseQuitHI"), object: nil, userInfo: nil, deliverImmediately: true)
             } else {
-                Logger.diag.info("doing HI service: \(sender.title, privacy: .public)...")
+                DIMLog.info("doing HI service: \(sender.title)...")
                 let serv = SMAppService.loginItem(identifier: bDIM.hHI)
                 try? serv.unregister()
-                if sender.title.contains("Start") {
+                if action == .start {
                     try? serv.register()
                 }
             }
