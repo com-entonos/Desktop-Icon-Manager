@@ -951,9 +951,9 @@ class ViewController: NSViewController {
                     do {
                         let serv = SMAppService.loginItem(identifier: bDIM.hHI)
                         try serv.register()
-                        Logger.diag.info("we registered Hide Icons")
+                        DIMLog.info("we registered Hide Icons")
                     } catch {
-                        Logger.diag.info("error registering Hide Icons")
+                        DIMLog.info("error registering Hide Icons")
                         _doHider()
                     }
                 } else {
@@ -1208,18 +1208,18 @@ class ViewController: NSViewController {
         if start && !isEnabled {
             do {
                 try helperService.register()
-                Logger.diag.info("DIMHelper enabled successfully")
+                DIMLog.info("DIMHelper enabled successfully")
             } catch {
-                Logger.diag.info("DIMHelper registration failed: \(error.localizedDescription, privacy: .public)")
+                DIMLog.info("DIMHelper registration failed: \(error.localizedDescription)")
                 //userDenied = error.localizedDescription.contains("Operation not permitted")
                 return false
             }
         } else if !start && isEnabled {
             helperService.unregister { error in
                 if let error = error {
-                    Logger.diag.info("Failed to unregister DIMHelper: \(error.localizedDescription, privacy: .public)")
+                    DIMLog.info("Failed to unregister DIMHelper: \(error.localizedDescription)")
                 } else {
-                    Logger.diag.info("Unregistered DIMHelper")
+                    DIMLog.info("Unregistered DIMHelper")
                 }
             }
         }
