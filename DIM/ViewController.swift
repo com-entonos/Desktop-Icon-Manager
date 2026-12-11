@@ -124,7 +124,7 @@ class ViewController: NSViewController {
         if !self.didChangeScreen {
             self.didChangeScreen = true; Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false, block: { _ in self.didChangeScreen = false}) // ignore future calls until we reset
             let waitRestore = UserDefaults.standard.object(forKey: "waitRestore") != nil ? UserDefaults.standard.double(forKey: "waitRestore") : 10.0
-            if #available(macOS 11.0, *) { Logger.diag.log("notice->\(notice.name.rawValue, privacy: .public) \(waitRestore, privacy: .public)")}
+            DIMLog.info("notice->\(notice.name.rawValue) \(waitRestore)")
             self.do_restore(self.restoreButton as Any)
         }
     }
@@ -142,13 +142,13 @@ class ViewController: NSViewController {
                 event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
             */
             thisVer = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-            if #available(macOS 11.0, *) { Logger.diag.info("starting DIM \(self.thisVer, privacy: .public)") }//;  Logger.log("launchedAsLogInItem? \(launchedAsLogInItem)", level: .debug) }
+            DIMLog.info("starting DIM \(self.thisVer)") //;  Logger.log("launchedAsLogInItem? \(launchedAsLogInItem)", level: .debug)
             doingPI.startAnimation(nil)
             RunLoop.main.perform {
             //DispatchQueue.main.async {
                 self.dim = DIM()
                 if self.dim == nil || self.dim!.testBridge == "no" || self.dim!.testBridge == nil {
-                    if #available(macOS 11.0, *) { Logger.err.error("DIM failed to connect to Finder") }
+                    DIMLog.error("DIM failed to connect to Finder")
                     self.errorwithAS()
                 } else {
                     self.loadPrefs()
@@ -831,10 +831,8 @@ class ViewController: NSViewController {
             let arrangementName = isName ? newArgs[1] : currentName
             let arg = newArgs[0]
             newArgs = Array(newArgs.dropFirst(isName ? 2 : 1))
-            if #available(macOS 11.0, *) {
-                if isName {  Logger.diag.info("parsing DIM argument = \(arg, privacy: .public) \(arrangementName, privacy: .private(mask: .hash))")
-                } else { Logger.diag.info("parsing DIM argument = \(arg, privacy: .public)") }
-            } //.private(mask: .hash)
+            if isName { DIMLog.info("parsing DIM argument = \(arg) with following name..."); DIMLog.infoPrivate(" for arrangement = \(arrangementName)")
+            } else { DIMLog.info("parsing DIM argument = \(arg)") }
             switch arg {
             case "--delete" :
                 if orderedArrangements.count > 1 && orderedArrangements.contains(arrangementName) && arrangements[arrangementName] != nil {
@@ -895,7 +893,7 @@ class ViewController: NSViewController {
                 }
             case "--hide-icons" :
                 if !NSRunningApplication.runningApplications(withBundleIdentifier: bDIM.hHI).isEmpty {
-                    if #available(macOS 11.0, *) { Logger.diag.info("posting to Hide Icons") }
+                    DIMLog.info("posting to Hide Icons")
                     DistributedNotificationCenter.default().postNotificationName(.doHide, object: nil, userInfo: nil, deliverImmediately: true)  // send into void and hope for a response...
                 } else if #available(macOS 13.0, *) {
                     do {
@@ -907,7 +905,7 @@ class ViewController: NSViewController {
                         _doHider()
                     }
                 } else {
-                    if #available(macOS 11.0, *) { Logger.diag.info("not allowed to register Hide Icons") }
+                    DIMLog.info("not allowed to register Hide Icons")
                     _doHider()
                 }
             case "--select-missing-icons" :
@@ -915,9 +913,7 @@ class ViewController: NSViewController {
             case "--quit" :
                 NSApp.terminate(self)
             default:
-                if #available(macOS 11.0, *) {
-                    Logger.diag.info("WARNING: unknown DIM argument = \(arg, privacy: .public)")
-                }
+                DIMLog.info("WARNING: unknown DIM argument = \(arg)")
             }
         }
     }
@@ -957,7 +953,7 @@ class ViewController: NSViewController {
                     if let startHidden = defaults.object(forKey: "startHidden") as? Bool {d["startHidden"] = startHidden }
                     if let doHelper = defaults.object(forKey: "doHelper") as? Bool {d["doHelper"] = doHelper }
                     let data = NSDictionary(dictionary: d )
-                    if !data.write(toFile: exportURL.path, atomically: true) {if #available(macOS 11.0, *) { Logger.err.error("could not create exported Settings to \(exportURL.path, privacy: .private(mask: .hash))")}}
+                    if !data.write(toFile: exportURL.path, atomically: true) {DIMLog.error("could not create exported Settings with following path..."); DIMLog.errorPrivate("to \(exportURL.path)")}
                 }
             }
         }
@@ -982,7 +978,7 @@ class ViewController: NSViewController {
                         segueID = "toPlistOption"
                         self.newData = newData
                     }
-                } catch { if #available(macOS 11.0, *) { Logger.err.error("cast to NSDictionary failed in readPlist")} }
+                } catch { DIMLog.error("cast to NSDictionary failed in readPlist") }
                 self.performSegue(withIdentifier: segueID, sender: self)
             }
         }
@@ -1027,7 +1023,7 @@ class ViewController: NSViewController {
                 
                 if plistOption == .replace {
                     arrangements = newData!["arrangements"] as? [String: Any] ?? arrangements
-                    if #available(macOS 11.0, *) { Logger.diag.info(".replace \(self.arrangements.count, privacy: .public)") }
+                    DIMLog.info(".replace \(self.arrangements.count)")
                 } else {
                     if let newArrangements = newData!["arrangements"] as? [String: Any] {
                         for (name, arrangement) in newArrangements {
@@ -1044,7 +1040,7 @@ class ViewController: NSViewController {
                             if !orderedArrangements.contains(name) { orderedArrangements.append(name) }
                         }
                         */
-                        if #available(macOS 11.0, *) { Logger.diag.info(".mergeIntoImported \(self.arrangements.count, privacy: .public) \(newArrangements.count, privacy: .public)") }
+                        DIMLog.info(".mergeIntoImported \(self.arrangements.count) \(newArrangements.count)")
                     }
                 }
             case .cancel: // should never reach, but compiler complains
