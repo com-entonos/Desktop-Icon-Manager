@@ -16,6 +16,29 @@ enum bDIM {
 
 import OSLog
 
+// Availability-agnostic front door: os_log to Console on macOS 11+, stdout
+// fallback before that. Call sites never need #available. The Private variants
+// mask string interpolations, for messages carrying user data (arrangement
+// names, file paths).
+enum DIMLog {
+    static func info(_ message: String) {
+        if #available(macOS 11.0, *) { Logger.diag.info("\(message, privacy: .public)") }
+        else { print("ℹ️ \(message)") }
+    }
+    static func infoPrivate(_ message: String) {
+        if #available(macOS 11.0, *) { Logger.diag.info("\(message, privacy: .private(mask: .hash))") }
+        else { print("ℹ️ \(message)") }
+    }
+    static func error(_ message: String) {
+        if #available(macOS 11.0, *) { Logger.err.error("\(message, privacy: .public)") }
+        else { print("❌ \(message)") }
+    }
+    static func errorPrivate(_ message: String) {
+        if #available(macOS 11.0, *) { Logger.err.error("\(message, privacy: .private(mask: .hash))") }
+        else { print("❌ \(message)") }
+    }
+}
+
 @available(macOS 11.0, *)
 extension Logger {
     private static let subsystem = bDIM.bID

@@ -41,7 +41,7 @@ class DockHelper {
             allArrangements = a
             //if #available(macOS 11.0, *) { Logger.diag.log("  from CFPrefs: \(self.allArrangements.count,privacy: .public) allArrangements=\(self.allArrangements, privacy: .private(mask: .hash))<>\(self.BundleID, privacy: .public)<>\(Bundle.main.bundleIdentifier!, privacy: .public)<") }
         } else {
-            if #available(macOS 11.0, *) { Logger.err.log("  no orderedArrangements in >\(self.BundleID, privacy: .public)<>\(Bundle.main.bundleIdentifier!, privacy: .public)<") }
+            DIMLog.error("no orderedArrangements in >\(self.BundleID)<>\(Bundle.main.bundleIdentifier!)<")
             //allArrangements = ["must be one"]
             return nil
         }
@@ -62,8 +62,8 @@ class DockHelper {
     }
     @objc func selectDMI(_ sender: NSMenuItem) {
         let name = sender.tag < 0 ? "<current>" : allArrangements[sender.tag]
-        let noticeName: Notification.Name = sender.title.hasPrefix("Purge") ? .doMemorize : (sender.title.hasPrefix("Memorize") ? .doAdd : .doRestore)
-        if #available(macOS 11.0, *) { Logger.diag.log("DockHelper.selectDMI sending notice: \(sender.tag, privacy: .public) \(noticeName.rawValue, privacy: .public) name=\(name, privacy: .private(mask: .hash))<") }
+        DIMLog.info("DockHelper.selectDMI sending notice: \(sender.tag) \(noticeName.rawValue)")
+        DIMLog.infoPrivate(" with name=\(name)<")
         NotificationCenter.default.post(name: noticeName, object: sender.tag < 0 ? nil : name)
     }
 }
