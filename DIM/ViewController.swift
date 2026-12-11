@@ -219,8 +219,9 @@ class ViewController: NSViewController {
     func memorize(_ name: String, addTo: Bool = false) {
         //if #available(macOS 11.0, *) { Logger.diag.log("memorize, addTo? \(addTo, privacy: .public) name:\(name, privacy: .private(mask: .hash))<") }
         updateUI(addTo ? "Memorizing Icon Positions..." : "Purging Icon Positions...")
-        DispatchQueue.global(qos: .utility).async { [unowned self] in  // apparently we need to do this otherwise UI isn't updated during AppleScript call
-            let currentArrangement = (name == currentName) ? self.refetchSet() : self.fetchSet()
+        DispatchQueue.global(qos: .utility).async { [weak self] in  // apparently we need to do this otherwise UI isn't updated during AppleScript call
+            guard let self = self else { return }
+            let currentArrangement = (name == self.currentName) ? self.refetchSet() : self.fetchSet()
             if addTo {
                 self.arrangements[name] = self.mergeArrangements(addArrangement: self.arrangements[name]!, baseArrangement: currentArrangement)
                 self.dim!.iconSet = self.arrangements[name] // tell AppleScript about the new set
@@ -240,7 +241,8 @@ class ViewController: NSViewController {
     // restore from arrangement given by name
     func restore(_ name: String) {
         updateUI("Restoring Icon Positions...")
-        DispatchQueue.global(qos: .utility).async { [unowned self] in
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self else { return }
             self.setSet(set: self.arrangements[name]!)
             self.dim!.numOnDesktop = 0
             if name != self.currentName { self.dim!.iconSet = self.arrangements[self.currentName]}
