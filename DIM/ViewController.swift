@@ -1131,11 +1131,10 @@ class ViewController: NSViewController {
         var newPos = newData[1] as! [[Int]]
             
         // add any old items to current ones
-        for (index,name) in oldNames.enumerated() {
-            if !newNames.contains(name) {
-                newNames.append(name)
-                newPos.append(oldPos[index])
-            }
+        let have = Set(newNames.map { $0.lowercased() })
+        for (index,name) in oldNames.enumerated() where !have.contains(name.lowercased()) {
+            newNames.append(name)
+            newPos.append(oldPos[index])
         }
         let mergedArrangement = NSMutableArray.init() // now construct NSMutableArray to hold new iconSet
         mergedArrangement.add(NSMutableArray(array: newNames))  //first names
