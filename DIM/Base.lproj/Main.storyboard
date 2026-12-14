@@ -1241,10 +1241,10 @@ Gw
             </objects>
             <point key="canvasLocation" x="-442" y="995"/>
         </scene>
-        <!--Ono-->
+        <!--Event Actions Sheet Controller-->
         <scene sceneID="Xwo-Vb-05v">
             <objects>
-                <viewController storyboardIdentifier="EventActionsSheet" id="4cb-Aw-Xlw" customClass="ono" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="EventActionsSheet" id="4cb-Aw-Xlw" customClass="EventActionsSheetController" customModule="DIM" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" id="OeM-Mi-rPm">
                         <rect key="frame" x="0.0" y="0.0" width="450" height="300"/>
                         <autoresizingMask key="autoresizingMask"/>
