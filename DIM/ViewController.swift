@@ -120,12 +120,15 @@ class ViewController: NSViewController {
         }
         arrangementButton.cell?.menu?.delegate = self  // so loadMenu constructs itself when button is pressed
     }
+    
+    var waitRestoreTimer: Timer?
     func doWaitRestore(_ notice : Notification) {
         if !self.didChangeScreen {
             self.didChangeScreen = true; Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false, block: { _ in self.didChangeScreen = false}) // ignore future calls until we reset
-            let waitRestore = UserDefaults.standard.object(forKey: "waitRestore") != nil ? UserDefaults.standard.double(forKey: "waitRestore") : 10.0
+            let waitRestore = UserDefaults.standard.object(forKey: "waitRestore") != nil ? UserDefaults.standard.double(forKey: "waitRestore") : 5.0
             DIMLog.info("notice->\(notice.name.rawValue) \(waitRestore)")
-            self.do_restore(self.restoreButton as Any)
+            waitRestoreTimer?.invalidate()
+            waitRestoreTimer = Timer.scheduledTimer(withTimeInterval: waitRestore, repeats: false) { [weak self] _ in self?.do_restore(self?.restoreButton as Any) }
         }
     }
 

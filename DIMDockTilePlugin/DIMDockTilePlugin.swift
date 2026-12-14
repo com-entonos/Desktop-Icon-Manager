@@ -25,7 +25,7 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     }
     
     func setDockTile(_ dockTile: NSDockTile?) {
-        Logger.log("DIMDockPlugin.setDockTile: dockTile !nil? \(dockTile != nil)" ,category: .lifecycle, level: .debug)
+        DIMLog.info("DIMDockPlugin.setDockTile: dockTile !nil? \(dockTile != nil)")
         self.dockTile = dockTile
     }
     
@@ -55,7 +55,7 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     
     @objc func selectMenu(_ sender: NSMenuItem) {
         guard let appURl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bDIM.bID) else {
-            Logger.log("DIMDockPlugin.select: url for \(bDIM.gUD) failed" ,category: .lifecycle, level: .debug)
+            DIMLog.info("DIMDockPlugin.select: url for \(bDIM.gUD) failed")
             return
         }
         
@@ -72,11 +72,12 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
             let config = NSWorkspace.OpenConfiguration()
             config.arguments = args + name + ["--quit"]  // since we are not sandboxed, we should be able to pass arguments
             config.activates = false
-            Logger.log("DIMDockPlugin.select about to open DIM with \(config.arguments)",category: .lifecycle, level: .debug)
-            //Logger.diag.log("DIMDockPlugin.select about to open DIM with \(config.arguments, privacy: .private(mask: .hash))")
+            DIMLog.info("DIMDockPlugin.select about to open DIM with \(config.arguments)")
+            //DIMLog.info("DIMDockPlugin.select about to open DIM with args following...")
+            //DIMLog.infoPrivate(" args: \(config.arguments)")
             NSWorkspace.shared.openApplication(at: appURl, configuration: config)
         } else {
-            Logger.log("DIMDockPlugin.select failed: \(bDIM.bID) running" ,category: .lifecycle, level: .debug)
+            DIMLog.error("DIMDockPlugin.select failed: \(bDIM.bID) running")
         }
     }
     
