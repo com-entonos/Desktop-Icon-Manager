@@ -19,11 +19,7 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     
     private var menu = NSMenu()  // we need the strong reference otherwise selector doesn't work
     
-    private var isMainAppRunning: Bool {
-        !NSRunningApplication.runningApplications(
-            withBundleIdentifier: bDIM.bID
-        ).isEmpty
-    }
+    private var isMainAppRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bDIM.bID).isEmpty }
     
     func setDockTile(_ dockTile: NSDockTile?) {
         DIMLog.info("DIMDockPlugin.setDockTile: dockTile !nil? \(dockTile != nil)")
@@ -63,7 +59,7 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     
     @objc func selectMenu(_ sender: NSMenuItem) {
         guard let appURl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bDIM.bID) else {
-            DIMLog.info("DIMDockPlugin.select: url for \(bDIM.gUD) failed")
+            DIMLog.info("DIMDockPlugin.select: url for \(bDIM.bID) failed")
             return
         }
         
@@ -71,13 +67,20 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
         var args = [intent.arg]; if let n = intent.name { args.append(n) }
 
         if !self.isMainAppRunning {
-            let config = NSWorkspace.OpenConfiguration()
-            config.arguments = args + name + ["--quit"]  // since we are not sandboxed, we should be able to pass arguments
-            config.activates = false
-            DIMLog.info("DIMDockPlugin.select about to open DIM with \(config.arguments)")
-            //DIMLog.info("DIMDockPlugin.select about to open DIM with args following...")
-            //DIMLog.infoPrivate(" args: \(config.arguments)")
-            NSWorkspace.shared.openApplication(at: appURl, configuration: config)
+            let launchArgs = args + ["--quit"]
+            DIMLog.info("DIMDockPlugin.select about to open DIM with \(launchArgs)")
+            if #available(macOS 10.15, *) {
+                let config = NSWorkspace.OpenConfiguration()
+                config.arguments = launchArgs
+                config.activates = false
+                NSWorkspace.shared.openApplication(at: appURl, configuration: config)
+            } else {
+                DIMLog.info("DIMDockPlugin.select about to open DIM via run(/usr/bin/open)...")
+                let task = Process()
+                task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                task.arguments = ["-g", "-b", bDIM.bID, "--args"] + launchArgs
+                try? task.run()
+            }
         } else {
             DIMLog.error("DIMDockPlugin.select failed: \(bDIM.bID) running")
         }
