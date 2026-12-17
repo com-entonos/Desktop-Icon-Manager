@@ -32,30 +32,30 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     
     func dockMenu() -> NSMenu? {
         menu = NSMenu()
-        allArrangements.removeAll()
-        let a = UserDefaults(suiteName: bDIM.bID)!.array(forKey: "orderedArrangements") as? [String] ?? [] // only works if not sandbox main app?
-        allArrangements = a
+//      allArrangements = UserDefaults(suiteName: bDIM.bID)?.array(forKey: "orderedArrangements") as? [String] ?? [] // only works if not sandbox main app?
+        allArrangements = UserDefaults(suiteName: bDIM.gUD)!.array(forKey: "orderedArrangements") as? [String] ?? []
+        
         for index in -1..<allArrangements.count {
             let it = NSMenuItem(title: "Restore\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: "")
-            it.target = self; it.tag = index + 1; it.representedObject = DockIntent(arg: "--restore", name: index < 0 ? nil : allArrangements[index])
+            it.target = self; it.representedObject = DockIntent(arg: "--restore", name: index < 0 ? nil : allArrangements[index])
             menu.addItem(it)
         }
         menu.addItem(NSMenuItem.separator())
         for index in -1..<allArrangements.count {
-            let it = NSMenuItem(title: "Memorize\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = stride + index + 1; it.representedObject = DockIntent(arg: "--update", name: index < 0 ? nil : allArrangements[index])
+            let it = NSMenuItem(title: "Memorize\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.representedObject = DockIntent(arg: "--update", name: index < 0 ? nil : allArrangements[index])
             
-            let itA = NSMenuItem(title: "Purge\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.tag = 2 * stride + index + 1; itA.isAlternate = true; itA.keyEquivalentModifierMask = .option; itA.representedObject = DockIntent(arg: "--purge", name: index < 0 ? nil : allArrangements[index])
+            let itA = NSMenuItem(title: "Purge\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.isAlternate = true; itA.keyEquivalentModifierMask = .option; itA.representedObject = DockIntent(arg: "--purge", name: index < 0 ? nil : allArrangements[index])
             
             menu.addItem(it)
             menu.addItem(itA)
         }
         menu.addItem(NSMenuItem.separator())
         
-        let itA = NSMenuItem(title: "Toggle icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.tag = -1; itA.representedObject = DockIntent(arg: "--hide-icons", name: nil)
+        let itA = NSMenuItem(title: "Toggle icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.representedObject = DockIntent(arg: "--hide-icons", name: nil)
         menu.addItem(itA)
         
         menu.addItem(NSMenuItem.separator())
-        let it = NSMenuItem(title: "Select missing icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = -2; it.representedObject = DockIntent(arg: "--select-missing-icons", name: nil)
+        let it = NSMenuItem(title: "Select missing icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.representedObject = DockIntent(arg: "--select-missing-icons", name: nil)
         menu.addItem(it)
         //Logger.log("DIMDockPlugin.dockMenu: # arrangements=\(allArrangements.count)" ,category: .lifecycle, level: .debug)
         return menu
