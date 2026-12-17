@@ -13,6 +13,7 @@ import OSLog
 class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
     
     private var allArrangements: [String] = []
+    private struct DockIntent { let arg: String; let name: String? }
     
     var dockTile: NSDockTile?
     
@@ -35,20 +36,27 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
         let a = UserDefaults(suiteName: bDIM.bID)!.array(forKey: "orderedArrangements") as? [String] ?? [] // only works if not sandbox main app?
         allArrangements = a
         for index in -1..<allArrangements.count {
-            let it = NSMenuItem(title: "Restore\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = index
+            let it = NSMenuItem(title: "Restore\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: "")
+            it.target = self; it.tag = index + 1; it.representedObject = DockIntent(arg: "--restore", name: index < 0 ? nil : allArrangements[index])
             menu.addItem(it)
         }
         menu.addItem(NSMenuItem.separator())
         for index in -1..<allArrangements.count {
-            let it = NSMenuItem(title: "Memorize\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = index
-            let itA = NSMenuItem(title: "Purge\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: "");itA.target = self; itA.tag = index; itA.isAlternate = true; itA.keyEquivalentModifierMask = .option
+            let it = NSMenuItem(title: "Memorize\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = stride + index + 1; it.representedObject = DockIntent(arg: "--update", name: index < 0 ? nil : allArrangements[index])
+            
+            let itA = NSMenuItem(title: "Purge\(index < 0 ? "" : (" " + allArrangements[index]))", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.tag = 2 * stride + index + 1; itA.isAlternate = true; itA.keyEquivalentModifierMask = .option; itA.representedObject = DockIntent(arg: "--purge", name: index < 0 ? nil : allArrangements[index])
+            
             menu.addItem(it)
             menu.addItem(itA)
         }
         menu.addItem(NSMenuItem.separator())
-        let itA = NSMenuItem(title: "Toggle icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.tag = -2; menu.addItem(itA)
+        
+        let itA = NSMenuItem(title: "Toggle icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); itA.target = self; itA.tag = -1; itA.representedObject = DockIntent(arg: "--hide-icons", name: nil)
+        menu.addItem(itA)
+        
         menu.addItem(NSMenuItem.separator())
-        let it = NSMenuItem(title: "Select missing icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = -2; menu.addItem(it)
+        let it = NSMenuItem(title: "Select missing icons", action: #selector(self.selectMenu(_:)), keyEquivalent: ""); it.target = self; it.tag = -2; it.representedObject = DockIntent(arg: "--select-missing-icons", name: nil)
+        menu.addItem(it)
         //Logger.log("DIMDockPlugin.dockMenu: # arrangements=\(allArrangements.count)" ,category: .lifecycle, level: .debug)
         return menu
     }
@@ -59,14 +67,8 @@ class DIMDockTilePlugin: NSObject, NSDockTilePlugIn {
             return
         }
         
-        var args: [String] = []
-        let name = sender.tag < 0 ? [] : [allArrangements[sender.tag]]
-        if sender.tag > -2 {
-            args.append(sender.title.hasPrefix("Purge") ? "--purge" : (sender.title.hasPrefix("Memorize") ? "--update" : "--restore"))
-        } else {
-            args.append(sender.title.hasPrefix("Toggle") ? "--hide-icons" : "--select-missing-icons")
-        }
-        //Logger.diag.log("DIMDockPlugin.select going to \(args[0], privacy: .public), tag:\(sender.tag, privacy: .public) >\(name[0], privacy: .private(mask: .hash))<")
+        guard let intent = sender.representedObject as? DockIntent else { return }
+        var args = [intent.arg]; if let n = intent.name { args.append(n) }
 
         if !self.isMainAppRunning {
             let config = NSWorkspace.OpenConfiguration()
